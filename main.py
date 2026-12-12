@@ -67,11 +67,11 @@ def _as_int(value, default: int = 0) -> int:
         return int(default)
 
 
-def _summarize_trials(trials: list[dict], fallback_balance: int = 0) -> dict[str, float | int]:
+def _summarize_trials(trials: list[dict], fallback_balance: int = 0) -> dict[str, float | int | None]:
     if not trials:
         return {
-            "adv_rate": 0.0,
-            "mean_rt_ms": 0.0,
+            "adv_rate": None,
+            "mean_rt_ms": None,
             "timeout_count": 0,
             "net_sum": 0,
             "balance_end": int(fallback_balance),
@@ -85,14 +85,14 @@ def _summarize_trials(trials: list[dict], fallback_balance: int = 0) -> dict[str
     responded = [row for row in trials if not _as_bool(row.get("timed_out", False))]
 
     adv_count = sum(1 for row in responded if _as_bool(row.get("advantageous_choice", False)))
-    adv_rate = (adv_count / len(responded)) if responded else 0.0
+    adv_rate = (adv_count / len(responded)) if responded else None
 
     rt_values = []
     for row in responded:
         rt = _as_float(row.get("rt_s", None))
         if rt is not None:
             rt_values.append(rt)
-    mean_rt_ms = (sum(rt_values) / len(rt_values) * 1000.0) if rt_values else 0.0
+    mean_rt_ms = (sum(rt_values) / len(rt_values) * 1000.0) if rt_values else None
 
     net_sum = sum(_as_int(row.get("net_outcome", 0)) for row in trials)
 
@@ -120,9 +120,15 @@ def _summarize_trials(trials: list[dict], fallback_balance: int = 0) -> dict[str
     }
 
 
+def _format_rt(value: float | None) -> str:
+    return f"{value:.0f} ms" if value is not None else "—"
+
+
 def run(options: TaskRunOptions):
     task_root = Path(__file__).resolve().parent
     cfg = load_config(str(options.config_path))
+    if options.mode == "human" and ("qa" in cfg["raw"] or "sim" in cfg["raw"]):
+        raise ValueError("Human runs require a participant configuration without qa or sim sections.")
     mode = options.mode
 
     ctx = None
@@ -151,6 +157,10 @@ def _run_impl(*, mode: str, output_dir: Path | None, cfg: dict, participant_id: 
         settings.save_path = str(output_dir)
 
     settings.add_subinfo(subject_data)
+    settings.run_mode = mode
+    if mode == "sim" and output_dir is not None:
+        output_dir.mkdir(parents=True, exist_ok=True)
+        settings.res_file = str(output_dir / "sim_trace.csv")
 
     if mode == "qa" and output_dir is not None:
         output_dir.mkdir(parents=True, exist_ok=True)
@@ -167,8 +177,8 @@ def _run_impl(*, mode: str, output_dir: Path | None, cfg: dict, participant_id: 
     win, kb = initialize_exp(settings)
 
     stim_bank = StimBank(win, cfg["stim_config"])
-    if mode not in ("qa", "sim"):
-        stim_bank = stim_bank.convert_to_voice("instruction_text")
+    if mode == "human" and settings.voice_enabled:
+        stim_bank = stim_bank.convert_to_voice("instruction_text", voice=settings.voice_name)
     stim_bank = stim_bank.preload_all()
 
     settings.controller = cfg["controller_config"]
@@ -180,7 +190,7 @@ def _run_impl(*, mode: str, output_dir: Path | None, cfg: dict, participant_id: 
     instr = StimUnit("instruction_text", win, kb, runtime=trigger_runtime).add_stim(
         stim_bank.get("instruction_text")
     )
-    if mode not in ("qa", "sim"):
+    if mode == "human" and settings.voice_enabled:
         instr.add_stim(stim_bank.get("instruction_text_voice"))
     instr.wait_and_continue()
 
@@ -188,8 +198,8 @@ def _run_impl(*, mode: str, output_dir: Path | None, cfg: dict, participant_id: 
     total_blocks = int(getattr(settings, "total_blocks", 1))
     for block_i in range(total_blocks):
         controller.start_block(block_i)
-        if mode not in ("qa", "sim"):
-            count_down(win, 3, color="black")
+        if mode == "human":
+            count_down(win, 3, color="white")
 
         block = (
             BlockUnit(
@@ -224,8 +234,7 @@ def _run_impl(*, mode: str, output_dir: Path | None, cfg: dict, participant_id: 
                     total_blocks=total_blocks,
                     current_total=block_summary["balance_end"],
                     block_net=block_summary["net_sum"],
-                    adv_rate=block_summary["adv_rate"],
-                    mean_rt_ms=block_summary["mean_rt_ms"],
+                    mean_rt_ms=_format_rt(block_summary["mean_rt_ms"]),
                     timeout_count=block_summary["timeout_count"],
                     deck_a_count=block_summary["deck_a_count"],
                     deck_b_count=block_summary["deck_b_count"],
@@ -242,8 +251,8 @@ def _run_impl(*, mode: str, output_dir: Path | None, cfg: dict, participant_id: 
             total_trials=len(all_data),
             final_total=overall["balance_end"],
             net_total=overall["net_sum"],
-            adv_rate=overall["adv_rate"],
-            mean_rt_ms=overall["mean_rt_ms"],
+            adv_rate=f"{overall['adv_rate']:.1%}" if overall["adv_rate"] is not None else "—",
+            mean_rt_ms=_format_rt(overall["mean_rt_ms"]),
             timeout_count=overall["timeout_count"],
             deck_a_count=overall["deck_a_count"],
             deck_b_count=overall["deck_b_count"],

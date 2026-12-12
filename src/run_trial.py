@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from functools import partial
+from math import isfinite
+from numbers import Real
 from typing import Any
 
 from psyflow import StimUnit, next_trial_id, resolve_deadline, set_trial_context
@@ -40,16 +42,6 @@ def _deck_from_key(response_key: str, deck_keys: dict[str, str]) -> str | None:
     return None
 
 
-def _choice_trigger(deck_id: str) -> str:
-    mapping = {
-        DECK_A: "choice_deck_a",
-        DECK_B: "choice_deck_b",
-        DECK_C: "choice_deck_c",
-        DECK_D: "choice_deck_d",
-    }
-    return mapping.get(deck_id, "")
-
-
 def run_trial(
     win,
     kb,
@@ -71,15 +63,21 @@ def run_trial(
     deck_labels = _deck_label_map(settings)
     response_keys = [deck_keys[DECK_A], deck_keys[DECK_B], deck_keys[DECK_C], deck_keys[DECK_D]]
 
-    fixation_duration = float(resolve_deadline(getattr(settings, "fixation_duration", 0.4)) or 0.4)
+    if len(set(response_keys)) != 4 or not all(response_keys):
+        raise ValueError("Each deck requires a distinct response key")
+
+    fixation_duration = settings.fixation_duration
     decision_deadline = float(resolve_deadline(getattr(settings, "decision_deadline", 3.5)) or 3.5)
     feedback_duration = float(resolve_deadline(getattr(settings, "feedback_duration", 1.0)) or 1.0)
-    iti_duration = float(resolve_deadline(getattr(settings, "iti_duration", 0.45)) or 0.45)
+    iti_duration = settings.iti_duration
 
     balance_before = int(getattr(controller, "total_money", 0))
     trial_data = {
         "condition": condition_name,
         "trial_id": trial_id,
+        "subject_id": settings.subject_id,
+        "run_mode": settings.run_mode,
+        "schedule_seed": settings.block_seed[block_index],
         "block_id": block_label,
         "block_idx": block_index,
         "balance_before": balance_before,
@@ -154,7 +152,8 @@ def run_trial(
     chosen_deck = _deck_from_key(response_key, deck_keys) if not timed_out else None
 
     rt = decision.get_state("rt", None)
-    rt_s = float(rt) if isinstance(rt, (int, float)) else None
+    valid_rt = isinstance(rt, Real) and not isinstance(rt, bool) and isfinite(rt) and rt >= 0
+    rt_s = float(rt) if not timed_out and valid_rt else None
 
     gain = 0
     loss = 0
@@ -231,7 +230,7 @@ def run_trial(
         onset_trigger=settings.triggers.get("iti_onset"),
     ).to_dict(trial_data)
 
-    advantageous_choice = bool(chosen_deck in ADVANTAGEOUS_DECKS) if chosen_deck else False
+    advantageous_choice = chosen_deck in ADVANTAGEOUS_DECKS if chosen_deck else None
     trial_data.update(
         {
             "chosen_deck": chosen_deck or "",

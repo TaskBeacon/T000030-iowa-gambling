@@ -9,7 +9,7 @@
 | URL / Repository | https://github.com/TaskBeacon/T000030-iowa-gambling |
 | Short Description | Four-deck decision task probing long-term reward/loss learning under uncertainty. |
 | Created By | TaskBeacon |
-| Date Updated | 2026-02-19 |
+| Date Updated | 2026-12-12 |
 | PsyFlow Version | 0.1.9 |
 | PsychoPy Version | 2025.1.1 |
 | Modality | Behavior |
@@ -30,10 +30,10 @@ The implementation records trial-level choice, gain/loss values, net outcome, cu
 
 | Step | Description |
 |---|---|
-| 1. Block init | Controller resets block metrics and keeps cumulative score continuity. |
+| 1. Block init | The controller resets block metrics and retains the balance and each deck’s draw count. |
 | 2. Trial loop | Each trial presents all four decks for free choice and logs outcome updates. |
-| 3. Block summary | Show current total score, net change, advantageous choice rate, RT, and deck counts. |
-| 4. Final summary | Show full-session totals and deck-selection profile. |
+| 3. Block summary | Show balance, net change, mean RT, omissions and counts without identifying advantageous decks. |
+| 4. Final summary | Report the C/D choice rate among responses at session end. Missing means and rates appear as a dash. |
 
 ### Trial-Level Flow
 
@@ -51,6 +51,14 @@ The implementation records trial-level choice, gain/loss values, net outcome, cu
 | Deck schedules | Each deck has fixed gain and repeating loss sequence (`deck_profiles`). |
 | Score update | Per trial: `net = gain - loss`; cumulative total is updated online. |
 | Metrics | Tracks timeout rate, advantageous choice rate (`C/D`), deck counts, and RT summaries. |
+
+### Trial data and validation
+
+The human profile uses two blocks of 50 trials. Each short profile uses 20 trials. The initial balance is 2,000 points. Over each cycle of ten draws per deck, A and B each yield −250 and C and D each yield +250. The exact repeating sequences are local design choices.
+
+Use `subject_id`, `run_mode`, `block_idx`, `trial_id` and `schedule_seed` to identify rows. The schedule seed belongs to PsyFlow. The payoff depends on each deck’s own draw index. A timeout has zero gain, loss, net outcome and draw index, with blank choice, RT and advantage. Exclude these trials from the C/D rate denominator. An RT can also be missing for an otherwise recorded response.
+
+Run `python -m pytest -q tests` from the task root. The QA, scripted and sampler traces use `outputs/qa/qa_trace.csv`, `outputs/sim/sim_trace.csv` and `outputs/sim_sampler/sim_trace.csv` respectively. Keep simulations separate from participant data.
 
 ### Runtime Context Phases
 

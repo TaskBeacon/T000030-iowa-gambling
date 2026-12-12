@@ -1,5 +1,11 @@
 ﻿# CHANGELOG
 
+## Unreleased · 2026-12-12
+
+- Removed deck-value hints during play and at the block break. Aligned deck colors with the browser.
+- Restored fixation and ITI jitter, honored the voice switch and recorded subject, mode and block seed.
+- Kept timeout choices and missing rates distinct from zero. Added schedule, response and cross-block regression checks.
+
 ## [v0.1.3-dev] - 2026-03-02
 
 ### Changed

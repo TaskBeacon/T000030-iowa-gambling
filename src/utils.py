@@ -17,19 +17,10 @@ class Controller:
 
     def __init__(
         self,
-        fixation_duration: list[float] | tuple[float, ...] | float = (0.3, 0.5),
-        decision_deadline: float = 3.5,
-        feedback_duration: float = 1.1,
-        iti_duration: list[float] | tuple[float, ...] | float = (0.3, 0.6),
         initial_money: int = 2000,
         deck_profiles: dict[str, Any] | None = None,
-        random_seed: int | None = None,
         enable_logging: bool = True,
     ):
-        self.fixation_duration = fixation_duration
-        self.decision_deadline = max(0.2, float(decision_deadline))
-        self.feedback_duration = max(0.1, float(feedback_duration))
-        self.iti_duration = iti_duration
         self.initial_money = int(initial_money)
         self.enable_logging = bool(enable_logging)
 
@@ -48,13 +39,8 @@ class Controller:
     def from_dict(cls, config: dict[str, Any]) -> "Controller":
         cfg = dict(config or {})
         return cls(
-            fixation_duration=cfg.get("fixation_duration", (0.3, 0.5)),
-            decision_deadline=cfg.get("decision_deadline", 3.5),
-            feedback_duration=cfg.get("feedback_duration", 1.1),
-            iti_duration=cfg.get("iti_duration", (0.3, 0.6)),
             initial_money=cfg.get("initial_money", 2000),
             deck_profiles=cfg.get("deck_profiles", None),
-            random_seed=cfg.get("random_seed", None),
             enable_logging=bool(cfg.get("enable_logging", True)),
         )
 
@@ -225,8 +211,8 @@ class Controller:
         rt_sum = float(bucket.get("rt_sum", 0.0))
 
         timeout_rate = (timeouts / n) if n > 0 else 0.0
-        advantageous_rate = (adv / responses) if responses > 0 else 0.0
-        mean_rt_ms = (rt_sum / rt_n * 1000.0) if rt_n > 0 else 0.0
+        advantageous_rate = (adv / responses) if responses > 0 else None
+        mean_rt_ms = (rt_sum / rt_n * 1000.0) if rt_n > 0 else None
 
         deck_counts = {
             DECK_A: int(bucket.get(DECK_A, 0)),

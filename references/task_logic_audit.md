@@ -24,7 +24,8 @@
 - QA/sim profiles: `1` block x `20` trials.
 - Controller state:
   - `start_block(block_idx)` resets block metrics.
-  - cumulative money is preserved across blocks.
+  - cumulative money and each deck’s own draw index persist across blocks.
+  - only the final summary identifies the advantageous decks.
 
 ### Trial State Machine
 
@@ -73,7 +74,7 @@
 - Timeout policy:
   - no deck draw
   - `gain=0`, `loss=0`, `net=0`
-  - timeout feedback screen.
+  - timeout feedback screen. RT and advantage stay empty. Draw index 0 means no draw.
 - Score update policy:
   - `net = gain - loss`
   - `balance_after = balance_before + net`.
@@ -123,11 +124,13 @@
 
 - `main.py` keeps one mode-aware execution path for `human|qa|sim`, with identical trial orchestration.
 - `src/run_trial.py` uses IGT-native phases only (`fixation -> decision -> feedback -> iti`) and removes MID-template states.
-- Deck response identity is encoded by explicit post-response trigger emission (`choice_deck_a..d`) after key-to-deck mapping.
+- StimUnit emits the configured key-specific response trigger or timeout code during capture. PsyFlow supplies trial IDs, block scheduling and timing, including fixation and ITI jitter.
 - Trial context includes key mapping and balance factors, supporting responder simulation and reproducible QA traces.
 - Controller-owned deck schedules are deterministic and auditable (`draw_index` logged per trial).
 
 ## 8. Inference Log
+
+- Each deck repeats its own ten-draw cycle. The index counts actual draws from that deck over both blocks. The exact local schedules are listed in parameter_mapping.md.
 
 - Exact human-mode durations (fixation and ITI jitter ranges, decision deadline) are implementation inferences constrained by IGT behavioral workflow rather than fixed citation-mandated constants.
 - Splitting 100 human trials into `2 x 50` blocks is an operational inference for pacing while preserving total exposure.

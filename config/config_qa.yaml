@@ -91,7 +91,7 @@ stimuli:
     width: 220
     height: 280
     pos: [-420, 10]
-    fillColor: [0.18, 0.36, 0.56]
+    fillColor: "#2e5c8f"
     lineColor: [0.96, 0.96, 0.98]
     lineWidth: 3
   deck_b_rect:
@@ -99,7 +99,7 @@ stimuli:
     width: 220
     height: 280
     pos: [-140, 10]
-    fillColor: [0.53, 0.24, 0.39]
+    fillColor: "#873d63"
     lineColor: [0.96, 0.96, 0.98]
     lineWidth: 3
   deck_c_rect:
@@ -107,7 +107,7 @@ stimuli:
     width: 220
     height: 280
     pos: [140, 10]
-    fillColor: [0.2, 0.46, 0.36]
+    fillColor: "#33755c"
     lineColor: [0.96, 0.96, 0.98]
     lineWidth: 3
   deck_d_rect:
@@ -115,7 +115,7 @@ stimuli:
     width: 220
     height: 280
     pos: [420, 10]
-    fillColor: [0.58, 0.42, 0.18]
+    fillColor: "#946b2e"
     lineColor: [0.96, 0.96, 0.98]
     lineWidth: 3
   deck_a_label:
@@ -160,7 +160,7 @@ stimuli:
     font: SimHei
   key_hint:
     type: text
-    text: "提示：部分牌堆短期收益高但长期可能亏损"
+    text: "每轮只选一副牌，请尽量提高总分。"
     color: white
     height: 24
     pos: [0, -260]
@@ -196,8 +196,7 @@ stimuli:
 
       当前总分：{current_total} 元
       本组净变化：{block_net:+d} 元
-      优势牌（C+D）选择率：{adv_rate:.1%}
-      平均反应时：{mean_rt_ms:.0f} ms
+      平均反应时：{mean_rt_ms}
       超时次数：{timeout_count}
 
       A/B/C/D 选择数：{deck_a_count}/{deck_b_count}/{deck_c_count}/{deck_d_count}
@@ -216,8 +215,8 @@ stimuli:
       总试次：{total_trials}
       最终总分：{final_total} 元
       全程净变化：{net_total:+d} 元
-      优势牌（C+D）选择率：{adv_rate:.1%}
-      平均反应时：{mean_rt_ms:.0f} ms
+      优势牌（C+D）选择率：{adv_rate}
+      平均反应时：{mean_rt_ms}
       超时次数：{timeout_count}
 
       A/B/C/D 选择数：{deck_a_count}/{deck_b_count}/{deck_c_count}/{deck_d_count}
@@ -251,12 +250,7 @@ triggers:
   policy:
     strict: false
 controller:
-  fixation_duration: [0.12, 0.18]
-  decision_deadline: 0.7
-  feedback_duration: 0.12
-  iti_duration: [0.08, 0.12]
   initial_money: 2000
-  random_seed: 17
   enable_logging: true
   deck_profiles:
     deck_a:
